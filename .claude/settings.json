@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(cd ../*)",
+      "Bash(cat ../*)",
+      "Bash(ls ../*)",
+      "Read(../*)",
+      "Edit(../*)",
+      "Write(../*)",
+      "Glob(../*)",
+      "Grep(../*)"
+    ]
+  }
+}
