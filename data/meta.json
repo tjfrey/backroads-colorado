@@ -1,0 +1,20 @@
+{
+  "builtAt": "2026-10-24T00:29:41.913Z",
+  "counts": {
+    "trails": 2436,
+    "curated": 48,
+    "camps": 2611,
+    "dispersed": 1011,
+    "backcountry": 1145,
+    "developed": 455,
+    "corridorsVerified": 4,
+    "corridorsLikely": 329
+  },
+  "attribution": [
+    "Route and campsite data \u00a9 OpenStreetMap contributors, available under the Open Database License (ODbL).",
+    "Dispersed camping areas: USDA Forest Service Recreation Opportunities.",
+    "Elevation: Terrain Tiles (AWS Open Data) \u2014 USGS 3DEP / NED.",
+    "Difficulty, vehicle and season notes for featured trails are editorial guidance only.",
+    "Roadside camping corridors: estimated from BLM Surface Management Agency land ownership and mapped dispersed sites; verified stretches from OpenStreetMap camping tags. Always obey posted rules."
+  ]
+}

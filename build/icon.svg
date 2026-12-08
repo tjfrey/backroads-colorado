@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7fd8"/>
+      <stop offset="1" stop-color="#0b4fa8"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9cc2ef"/>
+      <stop offset="1" stop-color="#6e9fd8"/>
+    </linearGradient>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="700" cy="330" r="70" fill="#ffd166"/>
+    <path d="M100 700 L330 420 L450 560 L590 380 L924 720 V924 H100Z" fill="url(#far)"/>
+    <path d="M590 380 L640 445 L610 440 L575 470 L545 430Z" fill="#fff" opacity=".9"/>
+    <path d="M330 420 L372 472 L345 466 L318 490 L298 460Z" fill="#fff" opacity=".9"/>
+    <path d="M100 760 L380 600 L560 700 L760 580 L924 680 V924 H100Z" fill="#2e7d4f"/>
+    <path d="M100 924 C300 860 360 800 470 790 C590 780 610 870 760 840 C840 824 900 790 924 770 V924Z" fill="#c46b19"/>
+    <path d="M300 924 C380 870 450 835 520 832 C600 829 640 880 720 870" fill="none" stroke="#fff" stroke-width="22" stroke-dasharray="44 34" stroke-linecap="round"/>
+  </g>
+</svg>

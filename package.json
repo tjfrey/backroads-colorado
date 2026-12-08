@@ -1,0 +1,84 @@
+{
+  "name": "colorado-backroads",
+  "productName": "Backroads Colorado",
+  "version": "1.0.0",
+  "description": "Explore Colorado off-road trails and dispersed camping \u2014 offline-capable topo maps, trail filters, elevation profiles, favorites and custom waypoints.",
+  "type": "module",
+  "main": "main/main.js",
+  "author": "Backroads Colorado",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "build-data": "node tools/build-data.mjs && node tools/build-corridors.mjs",
+    "dist": "electron-builder --mac",
+    "dist:dir": "electron-builder --mac --dir",
+    "build-corridors": "node tools/build-corridors.mjs"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "electron": "44.7.0",
+    "electron-builder": "26.17.0",
+    "esbuild": "0.28.2",
+    "jsdom": "27.4.0",
+    "pngjs": "7.0.0"
+  },
+  "build": {
+    "appId": "com.backroads.colorado",
+    "productName": "Backroads Colorado",
+    "copyright": "Map data \u00a9 OpenStreetMap contributors (ODbL), USGS, USFS, BLM",
+    "files": [
+      "main/**",
+      "renderer/**",
+      "shared/**",
+      "data/**",
+      "package.json",
+      "!node_modules/leaflet/src/**",
+      "!**/*.map",
+      "!node_modules/leaflet/dist/leaflet-src*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "mac": {
+      "category": "public.app-category.navigation",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "darkModeSupport": true,
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSLocationUsageDescription": "Show your position on the map."
+      }
+    },
+    "dmg": {
+      "title": "Backroads Colorado"
+    },
+    "fileAssociations": [
+      {
+        "ext": "gpx",
+        "name": "GPS Exchange Format",
+        "role": "Viewer"
+      }
+    ]
+  }
+}

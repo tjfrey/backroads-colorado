@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: tiles:; connect-src 'self' tiles:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Backroads Colorado</title>
+  <link rel="stylesheet" href="../node_modules/leaflet/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <aside id="sidebar" class="sidebar" aria-label="Trails and places">
+      <div class="titlebar-drag"></div>
+      <header class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26 12 10l5 8 4-6 9 14Z" fill="currentColor"/><circle cx="23" cy="8" r="3" fill="currentColor" opacity=".55"/></svg>
+          <div>
+            <h1>Backroads Colorado</h1>
+            <p id="data-summary" class="muted small">Loading trails…</p>
+          </div>
+          <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode (⇧⌘T)">
+            <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.2 2.6a7.5 7.5 0 1 0 9.2 9.2A6 6 0 0 1 8.2 2.6Z" fill="currentColor"/></svg>
+            <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 1.5v2.3M10 16.2v2.3M1.5 10h2.3M16.2 10h2.3M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <nav class="tabs" role="tablist" aria-label="Sidebar sections">
+          <button role="tab" id="tab-trails" aria-controls="panel-trails" aria-selected="true" data-tab="trails">Trails</button>
+          <button role="tab" id="tab-camps" aria-controls="panel-camps" aria-selected="false" data-tab="camps">Camps</button>
+          <button role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false" data-tab="saved">Saved <span id="saved-count" class="pill" hidden></span></button>
+        </nav>
+      </header>
+
+      <!-- Trails -->
+      <section id="panel-trails" class="panel" role="tabpanel" aria-labelledby="tab-trails">
+        <div class="search-row">
+          <label class="search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 0 1 4.38 8.83l4.15 4.14-1.06 1.06-4.14-4.15A5.5 5.5 0 1 1 8.5 3Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" fill="currentColor"/></svg>
+            <input id="trail-search" type="search" placeholder="Search trails, passes, regions" autocomplete="off" spellcheck="false" aria-label="Search trails">
+          </label>
+          <button id="filter-toggle" class="icon-btn" aria-expanded="false" aria-controls="filters" title="Filters (⇧⌘F)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v1.5H3zm3 4.25h8v1.5H6zm2.5 4.25h3V15h-3z" fill="currentColor"/></svg>
+            <span id="filter-badge" class="badge" hidden></span>
+          </button>
+        </div>
+
+        <form id="filters" class="filters" hidden>
+          <fieldset>
+            <legend>Difficulty</legend>
+            <div class="chips" id="f-difficulty"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Vehicle</legend>
+            <div class="chips" id="f-vehicle"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Camping</legend>
+            <div class="segmented" id="f-camping">
+              <label><input type="radio" name="camping" value="any" checked><span>Any</span></label>
+              <label><input type="radio" name="camping" value="dispersed"><span>Dispersed</span></label>
+              <label><input type="radio" name="camping" value="any-camping"><span>Any camping</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Length</legend>
+            <div class="range-row">
+              <select id="f-length" aria-label="Trail length">
+                <option value="any">Any length</option>
+                <option value="0-5">Under 5 mi</option>
+                <option value="5-15">5 – 15 mi</option>
+                <option value="15-30">15 – 30 mi</option>
+                <option value="30-">30+ mi</option>
+              </select>
+              <select id="f-elevation" aria-label="Maximum elevation">
+                <option value="any">Any elevation</option>
+                <option value="9000">Stays below 9,000 ft</option>
+                <option value="11000">Stays below 11,000 ft</option>
+                <option value="12000">Stays below 12,000 ft</option>
+              </select>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Region</legend>
+            <select id="f-region" aria-label="Region"><option value="">All of Colorado</option></select>
+          </fieldset>
+          <fieldset class="checks">
+            <label><input type="checkbox" id="f-featured"> Featured routes only</label>
+            <label><input type="checkbox" id="f-favorites"> Favorites only</label>
+            <label><input type="checkbox" id="f-inview"> Only trails in map view</label>
+          </fieldset>
+          <div class="filter-actions">
+            <button type="button" id="f-reset" class="link-btn">Reset filters</button>
+          </div>
+        </form>
+
+        <div class="list-toolbar">
+          <span id="trail-count" class="muted small" aria-live="polite"></span>
+          <label class="sort">
+            <span class="muted small">Sort</span>
+            <select id="trail-sort" aria-label="Sort trails">
+              <option value="featured">Featured</option>
+              <option value="name">Name</option>
+              <option value="distance">Nearest to map center</option>
+              <option value="length">Longest</option>
+              <option value="gain">Most climbing</option>
+              <option value="elevation">Highest</option>
+              <option value="difficulty">Hardest</option>
+            </select>
+          </label>
+        </div>
+        <div id="trail-list" class="list" role="listbox" aria-label="Trails" tabindex="0"></div>
+      </section>
+
+      <!-- Camps -->
+      <section id="panel-camps" class="panel" role="tabpanel" aria-labelledby="tab-camps" hidden>
+        <div class="search-row">
+          <label class="search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 0 1 4.38 8.83l4.15 4.14-1.06 1.06-4.14-4.15A5.5 5.5 0 1 1 8.5 3Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" fill="currentColor"/></svg>
+            <input id="camp-search" type="search" placeholder="Search camps or nearby trails" autocomplete="off" spellcheck="false" aria-label="Search camps">
+          </label>
+        </div>
+        <div class="chips camp-types" id="camp-types"></div>
+        <label class="checkline small"><input type="checkbox" id="camp-inview" checked> Only show camps in map view</label>
+        <div class="list-toolbar"><span id="camp-count" class="muted small" aria-live="polite"></span></div>
+        <div id="camp-list" class="list" role="listbox" aria-label="Camp sites" tabindex="0"></div>
+      </section>
+
+      <!-- Saved -->
+      <section id="panel-saved" class="panel" role="tabpanel" aria-labelledby="tab-saved" hidden>
+        <div class="saved-actions">
+          <button id="add-waypoint" class="btn primary">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 1 6 6c0 4.5-6 10-6 10S4 12.5 4 8a6 6 0 0 1 6-6Zm.75 3h-1.5v2.25H7v1.5h2.25V11h1.5V8.75H13v-1.5h-2.25Z" fill="currentColor"/></svg>
+            Drop waypoint
+          </button>
+          <button id="import-gpx" class="btn">Import GPX</button>
+          <button id="export-gpx" class="btn">Export</button>
+        </div>
+        <div id="saved-list" class="list saved"></div>
+      </section>
+
+      <div id="sidebar-resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map" class="map" aria-label="Map" role="application"></div>
+
+      <div class="map-controls top-right">
+        <div class="control-group">
+          <button id="layers-btn" class="map-btn" aria-expanded="false" aria-controls="layers-panel" title="Map layers">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 8 4.5-8 4.5-8-4.5L10 2Zm-6.2 8.1L10 13.6l6.2-3.5L18 11.1l-8 4.5-8-4.5 1.8-1Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="control-group">
+          <button id="zoom-in" class="map-btn" title="Zoom in (⌘=)" aria-label="Zoom in">+</button>
+          <button id="zoom-out" class="map-btn" title="Zoom out (⌘−)" aria-label="Zoom out">−</button>
+        </div>
+        <div class="control-group">
+          <button id="locate-btn" class="map-btn" title="Show my location" aria-label="Show my location">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v2.05A7 7 0 0 1 16.95 9H19v2h-2.05A7 7 0 0 1 11 16.95V19H9v-2.05A7 7 0 0 1 3.05 11H1V9h2.05A7 7 0 0 1 9 3.05V1h2Zm0 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Zm0 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z" fill="currentColor"/></svg>
+          </button>
+          <button id="measure-btn" class="map-btn" title="Measure distance" aria-label="Measure distance" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13.5 1.5 5 5L6.5 18.5l-5-5 12-12Zm0 2.12L3.62 13.5l2.88 2.88 1.06-1.06-1.5-1.5 1.06-1.06 1.5 1.5 1.06-1.06-.94-.94 1.06-1.06.94.94 1.06-1.06-1.5-1.5 1.06-1.06 1.5 1.5 1.06-1.06-.94-.94 1.06-1.06.94.94 1.07-1.06-2.88-2.88Z" fill="currentColor"/></svg>
+          </button>
+          <button id="offline-btn" class="map-btn" title="Download area for offline (⇧⌘D)" aria-label="Download this area for offline use">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10.75 2v9.19l3.22-3.22 1.06 1.06L10 14.06 4.97 9.03l1.06-1.06 3.22 3.22V2h1.5ZM3 16.5h14V18H3v-1.5Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="layers-panel" class="popover layers-panel" hidden>
+        <h3>Base map</h3>
+        <div id="basemap-options" class="basemap-grid"></div>
+        <h3>Overlays</h3>
+        <div id="overlay-options" class="overlay-options"></div>
+        <button type="button" id="layers-key-link" class="link-btn layers-key-link">What do the colors and symbols mean? Open map key</button>
+      </div>
+
+      <div id="measure-readout" class="measure-readout" hidden>
+        <span id="measure-text">Click the map to measure</span>
+        <button id="measure-clear" class="link-btn">Clear</button>
+        <button id="measure-done" class="link-btn">Done</button>
+      </div>
+
+      <div class="legend-wrap">
+        <section id="legend" class="legend" hidden aria-labelledby="legend-title">
+          <header class="legend-head">
+            <h3 id="legend-title">Map key</h3>
+            <button type="button" id="legend-close" class="fav-btn" aria-label="Close map key" title="Close (Esc)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.05 4 10 8.95 14.95 4 16 5.05 11.05 10 16 14.95 14.95 16 10 11.05 5.05 16 4 14.95 8.95 10 4 5.05z" fill="currentColor"/></svg>
+            </button>
+          </header>
+          <div id="legend-body" class="legend-body" tabindex="0"></div>
+        </section>
+        <button type="button" id="legend-toggle" class="legend-toggle" aria-expanded="false" aria-controls="legend" title="Show or hide the map key (⌘K)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h3v3H3zm5 .75h9v1.5H8zM3 8.5h3v3H3zm5 .75h9v1.5H8zM3 13h3v3H3zm5 .75h9v1.5H8z" fill="currentColor"/></svg>
+          <span>Map key</span>
+        </button>
+      </div>
+
+      <div class="statusbar" aria-live="off">
+        <span id="cursor-coords" class="mono"></span>
+        <span id="scale-text"></span>
+        <span id="offline-indicator" class="offline" hidden>Offline — showing cached tiles</span>
+      </div>
+
+      <section id="detail" class="detail" hidden aria-label="Details">
+        <div id="detail-content"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="waypoint-dialog" class="sheet">
+    <form method="dialog" id="waypoint-form">
+      <h2 id="waypoint-dialog-title">New waypoint</h2>
+      <label>Name<input name="name" required maxlength="120" autocomplete="off"></label>
+      <div class="field-row">
+        <label>Latitude<input name="lat" required inputmode="decimal" autocomplete="off"></label>
+        <label>Longitude<input name="lon" required inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <fieldset>
+        <legend>Icon</legend>
+        <div id="wp-icons" class="icon-picker"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Color</legend>
+        <div id="wp-colors" class="color-picker"></div>
+      </fieldset>
+      <label>Notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Site details, road conditions, cell signal…"></textarea></label>
+      <p id="waypoint-error" class="error" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" id="wp-delete" class="btn danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" value="cancel" class="btn" id="wp-cancel">Cancel</button>
+        <button type="submit" value="save" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="goto-dialog" class="sheet narrow">
+    <form method="dialog" id="goto-form">
+      <h2>Go to coordinates</h2>
+      <label>Coordinates<input name="coords" placeholder="39.0587, -106.3833  or  37°54′N 107°43′W" autocomplete="off" spellcheck="false"></label>
+      <p id="goto-error" class="error" hidden></p>
+      <div class="sheet-actions">
+        <label class="checkline small"><input type="checkbox" name="drop" checked> Drop a waypoint</label>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Go</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="offline-dialog" class="sheet">
+    <form method="dialog" id="offline-form">
+      <h2>Download for offline use</h2>
+      <p class="muted">Saves map tiles for the visible area so the map keeps working without cell service. Trails, camps and your saved places are always available offline.</p>
+      <fieldset>
+        <legend>Layers</legend>
+        <div id="offline-layers" class="checks"></div>
+      </fieldset>
+      <label>Detail level
+        <select name="maxZoom" id="offline-zoom"></select>
+      </label>
+      <p id="offline-estimate" class="muted small"></p>
+      <div id="offline-progress" class="progress" hidden><div class="bar"></div><span class="small"></span></div>
+      <p id="offline-cache" class="muted small"></p>
+      <div class="sheet-actions">
+        <button type="button" id="offline-clear" class="link-btn">Clear cache</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="offline-cancel">Close</button>
+        <button type="submit" class="btn primary" id="offline-start">Download</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet narrow">
+    <form method="dialog" id="settings-form">
+      <h2>Settings</h2>
+      <fieldset>
+        <legend>Units</legend>
+        <div class="segmented">
+          <label><input type="radio" name="units" value="imperial"><span>Miles / feet</span></label>
+          <label><input type="radio" name="units" value="metric"><span>Kilometers / meters</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Coordinates</legend>
+        <div class="segmented">
+          <label><input type="radio" name="coordFormat" value="dd"><span>Decimal</span></label>
+          <label><input type="radio" name="coordFormat" value="dms"><span>Deg/min/sec</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Appearance</legend>
+        <div class="segmented">
+          <label><input type="radio" name="theme" value="system"><span>Match system</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <label>My vehicle
+        <select name="vehicle" id="settings-vehicle"><option value="">Not set</option></select>
+      </label>
+      <p class="muted small">Setting your vehicle highlights trails it can handle.</p>
+      <div class="sheet-actions">
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="info-dialog" class="sheet">
+    <div id="info-content"></div>
+    <div class="sheet-actions"><span class="spacer"></span><button type="button" class="btn primary" data-close>Close</button></div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="../node_modules/leaflet/dist/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
